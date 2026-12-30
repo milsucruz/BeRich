@@ -45,11 +45,12 @@ Files are written in English; talk to the user in Brazilian Portuguese. **STOP**
 
    Fix the valid findings, repeat step 7, and review again: two reviews at most. Show what is still open, and why you rejected any finding.
 
-9. **Close.** Update the status in the spec, `docs/roadmap.md` and `docs/context.md`, and the README if setup changed. Mark the step done only if step 7 passes and no valid finding is open; otherwise ask. Summarize the changes and suggest a commit message in English. 🎓 STOP: commit, push and pull request only with the user's ok.
+9. **Close.** Update the status in the spec, `docs/roadmap.md` and `docs/context.md`, and the README if setup changed. Mark the step done only if step 7 passes and no valid finding is open; otherwise ask. When it is done, put a ✅ in the spec in front of every item the step concluded, as described in [Marking progress](../../../docs/roadmap.md#specs): the step itself, its requirements, the acceptance criteria whose tests now pass, and any "Done when" item that now holds. Summarize the changes and suggest a commit message in English. 🎓 STOP: commit, push and pull request only with the user's ok.
 
 ## Rules
 
 - Never start the next step.
+- Every concluded item of the spec gets a ✅; never mark one that is unfinished or not proven by a test.
 - Never loosen, skip or delete a test to make it pass. If a test is wrong, show why and ask.
 - Ask before adding a package or a feature the spec does not mention.
 - Cite the requirement or rule code (B7, G2) in the tests when there is one.

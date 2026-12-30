@@ -13,9 +13,9 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 ## Requirements
 
 ### Solution
-- **B1.** Four projects in `src/` and three in `tests/`, following the [architecture](../architecture.md).
-- **B2.** SDK pinned in `global.json`, packages centralized in `Directory.Packages.props`, nullable enabled and warnings as errors.
-- **B3.** Architecture tests check the dependencies between layers. Rules between areas are added in the stage where each area is created.
+- ✅ **B1.** Four projects in `src/` and three in `tests/`, following the [architecture](../architecture.md).
+- ✅ **B2.** SDK pinned in `global.json`, packages centralized in `Directory.Packages.props`, nullable enabled and warnings as errors.
+- ✅ **B3.** Architecture tests check the dependencies between layers. Rules between areas are added in the stage where each area is created.
 
 ### Database
 - **B4.** PostgreSQL 18 starts with `docker compose up -d`, reachable only on `127.0.0.1`. The password lives in a `.env` outside Git, with a `.env.example` as a template.
@@ -95,7 +95,7 @@ Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described 
 | 12 | Two simultaneous requests with the same key | Both finish | The operation happened once |
 | 13 | Connected as `berich_app` | I try to create a table or change `audit_log` | The database refuses |
 | 14 | The database is down | I call `/health` | I get `503`, without details |
-| 15 | A forbidden reference between layers | I run the tests | The architecture test fails |
+| ✅ 15 | A forbidden reference between layers | I run the tests | The architecture test fails |
 
 Idempotency is tested with an endpoint that only exists in the tests.
 
@@ -103,7 +103,7 @@ Idempotency is tested with an endpoint that only exists in the tests.
 
 | Step | Delivers | Requirements | Status |
 |---|---|---|---|
-| 1 | Solution, standards and architecture tests | B1 to B3 | Done |
+| 1 | Solution, standards and architecture tests | B1 to B3 | ✅ Done |
 | 2 | Compose, database users and first migration | B4 to B7 | |
 | 3 | Errors, logs and `/health` | B15, B18 | |
 | 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | |

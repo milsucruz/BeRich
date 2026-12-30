@@ -20,6 +20,15 @@ After the backend: React frontend. Then: goals, cash flow forecast, automatic qu
 
 All of them are written. Before each stage starts, its spec is reread and adjusted with what was learned.
 
+**Marking progress.** When an item of a spec is done, it gets a ✅ in front of it, in the spec itself:
+
+- a requirement, when it is implemented and covered by a passing test: `- ✅ **B1.** …`;
+- an acceptance criterion, when its automated test passes: `| ✅ 15 | … |`;
+- a step of the build order, when it is closed: `✅ Done` in the table, or `1. ✅ …` in a list;
+- an item of "Done when", when it holds.
+
+An item is never marked on intention or partial work. If it stops being true, the ✅ is removed.
+
 | Stage | Spec | Status |
 |---|---|---|
 | 1 | [Foundation](specs/01-foundation.md) | In progress, step 1 of 6 done |
