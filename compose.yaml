@@ -1,0 +1,30 @@
+# Local PostgreSQL for BeRich. Passwords come from .env (see .env.example).
+name: berich
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: berich
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      BERICH_MIGRATOR_PASSWORD: ${BERICH_MIGRATOR_PASSWORD:?set BERICH_MIGRATOR_PASSWORD in .env}
+      BERICH_APP_PASSWORD: ${BERICH_APP_PASSWORD:?set BERICH_APP_PASSWORD in .env}
+    ports:
+      # Bound to the loopback interface only: never reachable from the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql/18/docker.
+      - postgres-data:/var/lib/postgresql
+      # Runs only when the volume is empty.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP, not the socket: during init the image runs a temporary server on the socket only.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username postgres --dbname berich"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
