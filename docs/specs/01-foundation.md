@@ -1,6 +1,6 @@
 # Spec 01: Foundation
 
-**Status:** in progress, step 3 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
+**Status:** in progress, step 4 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
 
 ## Goal
 A backend that starts, authenticates the user and rejects unwanted access, ready to receive the Spending area.
@@ -24,13 +24,13 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 - ✅ **B7.** `berich_app` cannot create or change tables, and can only insert into and read `audit_log`.
 
 ### Access
-- **B8.** There is no sign-up through the API. Only one user can exist.
-- **B9.** The password has at least 12 characters and is typed without being shown. It is never passed as an argument.
-- **B10.** After 5 failures in a row, access is locked for 15 minutes. The response does not reveal whether the user exists or is locked.
-- **B11.** Sign-in accepts up to 10 attempts per minute per IP.
-- **B12.** Outside the local environment, only users with 2FA enabled can sign in.
-- **B13.** The session expires after 8 hours without use. Resetting the password or 2FA ends open sessions within 5 minutes.
-- **B14.** Every request that changes data requires a CSRF token, sign-in included.
+- ✅ **B8.** There is no sign-up through the API. Only one user can exist.
+- ✅ **B9.** The password has at least 12 characters and is typed without being shown. It is never passed as an argument. *(Hidden typing is checked by hand on a terminal; the rest by tests.)*
+- ✅ **B10.** After 5 failures in a row, access is locked for 15 minutes. The response does not reveal whether the user exists or is locked.
+- ✅ **B11.** Sign-in accepts up to 10 attempts per minute per IP.
+- ✅ **B12.** Outside the local environment, only users with 2FA enabled can sign in.
+- ✅ **B13.** The session expires after 8 hours without use. Resetting the password or 2FA ends open sessions within 5 minutes.
+- ✅ **B14.** Every request that changes data requires a CSRF token, sign-in included.
 
 ### Common behavior
 - ✅ **B15.** Every error uses `ProblemDetails` with `code` and `traceId`. Unexpected errors expose no internal details.
@@ -43,8 +43,8 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 | Route | Input | Success | Errors |
 |---|---|---|---|
 | `GET /api/v1/auth/csrf` | None | `200` `{ "token": "…" }` | None specific |
-| `POST /api/v1/auth/login` | `email`, `password`, `code?` | `204` and cookie | `401`, `403`, `429` |
-| `POST /api/v1/auth/logout` | None | `204` | `401` |
+| `POST /api/v1/auth/login` | `email`, `password`, `code?` | `204` and cookie | `400`, `401`, `403`, `429` |
+| `POST /api/v1/auth/logout` | None | `204` | `400`, `401` |
 | `GET /api/v1/auth/me` | None | `200` `{ "email": "…", "twoFactorEnabled": true }` | `401` |
 | `GET /health` | None | `200` | `503` with `service.unavailable`, without a database |
 
@@ -73,9 +73,11 @@ Run with `dotnet run --project src/BeRich.Api -- <command>`:
 | Command | Effect |
 |---|---|
 | `db migrate` | Applies the migrations |
-| `user create` | Creates the user; refuses if one already exists |
-| `user reset-password` | Changes the password and ends the sessions |
-| `user enable-2fa` | Shows the authenticator key and enables 2FA after validating a code |
+| `user create` | Asks for the email and the password; refuses if a user already exists |
+| `user reset-password` | Asks for the new password, changes it and ends the sessions |
+| `user enable-2fa` | Generates a new authenticator key, shows it and enables 2FA after validating a code. Running it again resets 2FA and ends the sessions |
+
+Passwords are asked twice, without being shown. The local environment is `ASPNETCORE_ENVIRONMENT=Development`.
 
 ## Tables
 Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described in the [database](../database.md).
@@ -85,14 +87,14 @@ Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described 
 | # | Given | When | Then |
 |---|---|---|---|
 | ✅ 1 | An empty database | I apply the migrations | Tables are created, and repeating the command changes nothing |
-| 2 | No session | I call `/auth/me` | I get `401` with `auth.required` |
-| 3 | A user without 2FA, local environment | I sign in with the correct password | I get the cookie, and `/auth/me` answers |
-| 4 | A user with 2FA | I sign in without a code | I get `auth.two_factor_required` and no cookie |
-| 5 | A user without 2FA, outside the local environment | I sign in with the correct password | I get `403` and no cookie |
-| 6 | 5 failures in a row | I sign in with the correct password | I get `auth.invalid_credentials` |
-| 7 | No CSRF token | I sign in or sign out | I get `auth.csrf_invalid` |
-| 8 | A user already exists | I run `user create` | The command refuses |
-| 9 | An open session | I reset the password | The session stops working within 5 minutes |
+| ✅ 2 | No session | I call `/auth/me` | I get `401` with `auth.required` |
+| ✅ 3 | A user without 2FA, local environment | I sign in with the correct password | I get the cookie, and `/auth/me` answers |
+| ✅ 4 | A user with 2FA | I sign in without a code | I get `auth.two_factor_required` and no cookie |
+| ✅ 5 | A user without 2FA, outside the local environment | I sign in with the correct password | I get `403` and no cookie |
+| ✅ 6 | 5 failures in a row | I sign in with the correct password | I get `auth.invalid_credentials` |
+| ✅ 7 | No CSRF token | I sign in or sign out | I get `auth.csrf_invalid` |
+| ✅ 8 | A user already exists | I run `user create` | The command refuses |
+| ✅ 9 | An open session | I reset the password | The session stops working within 5 minutes |
 | 10 | A finished operation | I repeat it with the same key and content | I get the same response, and it does not run again |
 | 11 | A finished operation | I reuse the key with other content | I get `409` |
 | 12 | Two simultaneous requests with the same key | Both finish | The operation happened once |
@@ -109,7 +111,7 @@ Idempotency is tested with an endpoint that only exists in the tests.
 | 1 | Solution, standards and architecture tests | B1 to B3 | ✅ Done |
 | 2 | Compose, database users and first migration | B4 to B7 | ✅ Done |
 | 3 | Errors, logs and `/health` | B15, B18 | ✅ Done |
-| 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | |
+| 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | ✅ Done |
 | 5 | Auditing and idempotency | B16, B17 | |
 | 6 | CI with build, formatting, tests, vulnerable packages and secret scanning | All | |
 

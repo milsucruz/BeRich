@@ -24,10 +24,11 @@ flowchart LR
   Api --> Application --> Domain
   Infrastructure --> Application
   Infrastructure --> Domain
-  Api -. "DI registration" .-> Infrastructure
+  Api -. "DI registration, sign-in, server commands" .-> Infrastructure
 ```
 
 - `Domain` references no other project and no external package.
+- `Api` uses `Infrastructure` only to register services, for sign-in (the Identity user) and for the server commands (`db migrate`, `user …`, `/health`). Business features go through `Application`.
 - `Investments` and `Lending` move money only through the `ILedger` interface, from `Application/Spending`.
 - `Spending` does not know about the other two areas.
 - Architecture tests fail if any of these rules is broken. Rules between areas are added when each area is created.

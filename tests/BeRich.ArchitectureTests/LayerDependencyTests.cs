@@ -35,6 +35,19 @@ public class LayerDependencyTests
         AssertNoDependency(_infrastructure, _api);
     }
 
+    // docs/architecture.md: Api uses Infrastructure only to register services, for sign-in (the
+    // Identity user) and for the server commands. Anything else must go through Application.
+    [Fact]
+    public void Api_uses_only_the_allowed_parts_of_infrastructure()
+    {
+        Types().That().ResideInAssembly(_api)
+            .Should().NotDependOnAny(Types().That().ResideInAssembly(_infrastructure)
+                .And().DoNotResideInNamespace("BeRich.Infrastructure")
+                .And().DoNotResideInNamespace("BeRich.Infrastructure.Common.Identity")
+                .And().DoNotResideInNamespace("BeRich.Infrastructure.Common.Persistence"))
+            .Check(_architecture);
+    }
+
     [Fact]
     public void Domain_references_only_the_base_class_library()
     {

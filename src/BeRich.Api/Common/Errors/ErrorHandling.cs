@@ -4,15 +4,18 @@ namespace BeRich.Api.Common.Errors;
 
 /// <summary>
 /// Every error leaves the API as ProblemDetails with a stable <c>code</c> and a <c>traceId</c> (B15).
-/// Three paths write them: the status code pages (empty 404 and 405), the exception handler (500)
-/// and the /health writer (503).
+/// The endpoints write the codes they know; an empty error response (401 without a session, 404, 405,
+/// 429 or a body that cannot be read) gets the default code of its status from the status code pages.
 /// </summary>
 public static class ErrorHandling
 {
     private static readonly Dictionary<int, string> _codeByStatus = new()
     {
+        [StatusCodes.Status400BadRequest] = ErrorCodes.ValidationFailed,
+        [StatusCodes.Status401Unauthorized] = ErrorCodes.AuthRequired,
         [StatusCodes.Status404NotFound] = ErrorCodes.NotFound,
         [StatusCodes.Status405MethodNotAllowed] = ErrorCodes.MethodNotAllowed,
+        [StatusCodes.Status429TooManyRequests] = ErrorCodes.RateLimitExceeded,
         [StatusCodes.Status500InternalServerError] = ErrorCodes.Unexpected,
         [StatusCodes.Status503ServiceUnavailable] = ErrorCodes.ServiceUnavailable,
     };
@@ -49,6 +52,12 @@ public static class ErrorHandling
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         return app;
+    }
+
+    /// <summary>A ProblemDetails result with one of the codes of <see cref="ErrorCodes"/>.</summary>
+    public static IResult Problem(int status, string code)
+    {
+        return TypedResults.Problem(statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code });
     }
 
     /// <summary>The <c>code</c> of the ProblemDetails written for this request, if any.</summary>

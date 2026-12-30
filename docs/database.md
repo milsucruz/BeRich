@@ -60,7 +60,7 @@ Positions are not stored. They are rebuilt from `trades` and amortizations, in d
 
 | Table | Main columns |
 |---|---|
-| ASP.NET Core Identity tables | user, hashed password, 2FA |
+| ASP.NET Core Identity tables, without roles | `users`, `user_claims`, `user_logins`, `user_tokens`: hashed password, lockout, 2FA key; at most one row in `users` |
 | `ai_settings` | chat_enabled, categorization_enabled, receipts_enabled, consented_at?, daily_token_limit |
 | `ai_conversations` | title, aliases (jsonb), created_at, expires_at |
 | `ai_messages` | conversation_id, role, content |
