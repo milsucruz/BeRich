@@ -77,6 +77,23 @@ The integration tests start their own PostgreSQL containers through Testcontaine
 
 Sign-in uses a cookie and a CSRF token: call `GET /api/v1/auth/csrf`, then send the token in the `X-CSRF-TOKEN` header of `POST /api/v1/auth/login`, and request a new one after signing in. Run the API with the `https` profile (the default of `dotnet run`), because the cookies are `Secure`.
 
+### Continuous integration
+
+GitHub Actions runs [`ci.yml`](.github/workflows/ci.yml) on every pull request and on every push to `main`. It fails if any of these fails:
+
+- `dotnet build`, with warnings as errors;
+- `dotnet format --verify-no-changes`;
+- `dotnet list package --vulnerable --include-transitive`, on any advisory of any severity;
+- `dotnet test`, integration tests included;
+- [gitleaks](https://github.com/gitleaks/gitleaks) over the whole Git history.
+
+The first four run locally as written. `dotnet list package --vulnerable` exits with `0` even when it finds something: it passes only if it reports no vulnerable packages. To scan for secrets before pushing, with Docker running:
+
+```bash
+# gitleaks v8.30.1, the same image as in CI
+docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --redact --no-banner /repo
+```
+
 ## Documentation
 
 **Start with the [project context](docs/context.md).**

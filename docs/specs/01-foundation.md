@@ -144,5 +144,5 @@ Idempotency is tested with an endpoint that only exists in the tests.
 - A fresh clone runs by following the README alone.
 - CI passes on the main branch.
 
-## Assumption to confirm
-- CI will run on GitHub Actions, since the repository is on GitHub.
+## Decisions
+- CI runs on GitHub Actions, on every pull request and on every push to `main`.
