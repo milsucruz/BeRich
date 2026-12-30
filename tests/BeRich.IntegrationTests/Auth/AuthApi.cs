@@ -21,12 +21,16 @@ public sealed class AuthApi : IAsyncDisposable
 
     private readonly WebApplicationFactory<Program> _factory;
 
-    public AuthApi(MigratedPostgresDatabase database, string environment = "Development")
+    public AuthApi(MigratedPostgresDatabase database, string environment = "Development", Action<IServiceCollection>? configureServices = null)
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment(environment)
             .UseSetting("ConnectionStrings:App", database.AppConnectionString)
-            .ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock)));
+            .ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(Clock);
+                configureServices?.Invoke(services);
+            }));
     }
 
     public FakeClock Clock { get; } = new();
@@ -147,9 +151,9 @@ public abstract class AuthTestBase(MigratedPostgresDatabase database) : IAsyncLi
 
     protected MigratedPostgresDatabase Database => database;
 
-    protected AuthApi StartApi(string environment = "Development")
+    protected AuthApi StartApi(string environment = "Development", Action<IServiceCollection>? configureServices = null)
     {
-        var api = new AuthApi(database, environment);
+        var api = new AuthApi(database, environment, configureServices);
         _apis.Add(api);
         return api;
     }
@@ -157,6 +161,7 @@ public abstract class AuthTestBase(MigratedPostgresDatabase database) : IAsyncLi
     public async ValueTask InitializeAsync()
     {
         await database.ResetUsersAsync();
+        await database.ResetAuditLogAsync();
     }
 
     public async ValueTask DisposeAsync()

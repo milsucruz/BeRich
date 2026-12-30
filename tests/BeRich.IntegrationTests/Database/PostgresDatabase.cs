@@ -125,6 +125,12 @@ public partial class PostgresDatabase : IAsyncLifetime
             """);
     }
 
+    /// <summary>Empties audit_log, so each test reads only its own records. Only the superuser can.</summary>
+    public Task ResetAuditLogAsync()
+    {
+        return ExecuteAsync(SuperuserConnectionString, "TRUNCATE app.audit_log");
+    }
+
     private string WithUser(string username, string password)
     {
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString())

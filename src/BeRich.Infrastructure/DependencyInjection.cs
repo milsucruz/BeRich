@@ -1,3 +1,7 @@
+using BeRich.Application.Common.Auditing;
+using BeRich.Application.Common.Idempotency;
+using BeRich.Infrastructure.Common.Auditing;
+using BeRich.Infrastructure.Common.Idempotency;
 using BeRich.Infrastructure.Common.Persistence;
 
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +18,8 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             AppDbContext.ConfigureNpgsql(options, configuration.GetConnectionString("App")
                 ?? throw new InvalidOperationException("Connection string 'App' is not configured.")));
+        services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IIdempotencyStore, IdempotencyStore>();
 
         return services;
     }

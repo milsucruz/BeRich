@@ -9,6 +9,8 @@ public static class ErrorCodes
     public const string InvalidCredentials = "auth.invalid_credentials";
     public const string TwoFactorRequired = "auth.two_factor_required";
     public const string TwoFactorSetupRequired = "auth.two_factor_setup_required";
+    public const string IdempotencyKeyRequired = "idempotency.key_required";
+    public const string IdempotencyKeyReused = "idempotency.key_reused";
     public const string NotFound = "not_found";
     public const string MethodNotAllowed = "method_not_allowed";
     public const string ServiceUnavailable = "service.unavailable";

@@ -1,4 +1,5 @@
 using BeRich.Api.Common.Errors;
+using BeRich.Application.Common.Auditing;
 using BeRich.Infrastructure.Common.Identity;
 
 using Microsoft.AspNetCore.Antiforgery;
@@ -9,7 +10,8 @@ namespace BeRich.Api.Common.Auth;
 
 /// <summary>
 /// The four routes of the stage 1 contract. There is no sign-up route (B8): the user is created
-/// on the server by <c>user create</c>.
+/// on the server by <c>user create</c>. Every outcome of sign-in and sign-out is audited (B17), with a
+/// reason the response never reveals (B10).
 /// </summary>
 public static class AuthEndpoints
 {
@@ -38,6 +40,17 @@ public static class AuthEndpoints
 
     public sealed record MeResponse(string Email, bool TwoFactorEnabled);
 
+    /// <summary>The <c>reason</c> of <c>auth.sign_in_failed</c> (spec 01, details of B17).</summary>
+    private static class FailureReasons
+    {
+        public const string UnknownUser = "unknown_user";
+        public const string WrongPassword = "wrong_password";
+        public const string CodeMissing = "code_missing";
+        public const string WrongCode = "wrong_code";
+        public const string LockedOut = "locked_out";
+        public const string TwoFactorSetupRequired = "two_factor_setup_required";
+    }
+
     private static Ok<CsrfTokenResponse> GetCsrfToken(HttpContext context, IAntiforgery antiforgery)
     {
         AntiforgeryTokenSet tokens = antiforgery.GetAndStoreTokens(context);
@@ -48,7 +61,9 @@ public static class AuthEndpoints
         LoginRequest request,
         UserManager<AppUser> users,
         SignInManager<AppUser> signIn,
-        IHostEnvironment environment)
+        IHostEnvironment environment,
+        IAuditLog audit,
+        CancellationToken cancellationToken)
     {
         Dictionary<string, string[]> errors = [];
         if (string.IsNullOrWhiteSpace(request.Email))
@@ -70,8 +85,12 @@ public static class AuthEndpoints
         if (user is null)
         {
             users.PasswordHasher.VerifyHashedPassword(new AppUser(), _dummyHash.Value, request.Password!);
+            await RecordFailureAsync(audit, null, FailureReasons.UnknownUser, cancellationToken);
             return InvalidCredentials();
         }
+
+        // Read before the attempt: afterwards, IsLockedOut is also true for the failure that locks.
+        bool wasLockedOut = await users.IsLockedOutAsync(user);
 
         // Counts the failure and refuses while locked, without checking the password (B10).
         SignInResult password = await signIn.CheckPasswordSignInAsync(user, request.Password!, lockoutOnFailure: true);
@@ -83,6 +102,12 @@ public static class AuthEndpoints
                 users.PasswordHasher.VerifyHashedPassword(user, _dummyHash.Value, request.Password!);
             }
 
+            await RecordFailureAsync(audit, user, wasLockedOut ? FailureReasons.LockedOut : FailureReasons.WrongPassword, cancellationToken);
+            if (!wasLockedOut && password.IsLockedOut)
+            {
+                await RecordAsync(audit, AuditActions.LockedOut, user, cancellationToken);
+            }
+
             return InvalidCredentials();
         }
 
@@ -90,6 +115,8 @@ public static class AuthEndpoints
         {
             if (string.IsNullOrWhiteSpace(request.Code))
             {
+                // The password was right: worth recording, since someone may know it.
+                await RecordFailureAsync(audit, user, FailureReasons.CodeMissing, cancellationToken);
                 return ErrorHandling.Problem(StatusCodes.Status401Unauthorized, ErrorCodes.TwoFactorRequired);
             }
 
@@ -98,6 +125,12 @@ public static class AuthEndpoints
             {
                 // A wrong code is a failed attempt, like a wrong password.
                 await users.AccessFailedAsync(user);
+                await RecordFailureAsync(audit, user, FailureReasons.WrongCode, cancellationToken);
+                if (await users.IsLockedOutAsync(user))
+                {
+                    await RecordAsync(audit, AuditActions.LockedOut, user, cancellationToken);
+                }
+
                 return InvalidCredentials();
             }
 
@@ -106,16 +139,26 @@ public static class AuthEndpoints
         else if (!environment.IsDevelopment())
         {
             // B12: outside the local environment, only users with 2FA sign in.
+            await RecordFailureAsync(audit, user, FailureReasons.TwoFactorSetupRequired, cancellationToken);
             return ErrorHandling.Problem(StatusCodes.Status403Forbidden, ErrorCodes.TwoFactorSetupRequired);
         }
 
         await signIn.SignInAsync(user, isPersistent: false);
+        await RecordAsync(audit, AuditActions.SignIn, user, cancellationToken);
         return TypedResults.NoContent();
     }
 
-    private static async Task<IResult> LogoutAsync(SignInManager<AppUser> signIn)
+    private static async Task<IResult> LogoutAsync(
+        HttpContext context,
+        SignInManager<AppUser> signIn,
+        UserManager<AppUser> users,
+        IAuditLog audit,
+        CancellationToken cancellationToken)
     {
+        // The route requires a session, so the user id is always there.
+        string userId = users.GetUserId(context.User)!;
         await signIn.SignOutAsync();
+        await audit.RecordAsync(new AuditRecord(AuditActions.SignOut, userId, AuditEntities.User, userId), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -125,6 +168,26 @@ public static class AuthEndpoints
         return user is null
             ? ErrorHandling.Problem(StatusCodes.Status401Unauthorized, ErrorCodes.AuthRequired)
             : TypedResults.Ok(new MeResponse(user.Email!, user.TwoFactorEnabled));
+    }
+
+    private static Task RecordAsync(IAuditLog audit, string action, AppUser user, CancellationToken cancellationToken)
+    {
+        string userId = user.Id.ToString();
+        return audit.RecordAsync(new AuditRecord(action, userId, AuditEntities.User, userId), cancellationToken);
+    }
+
+    /// <summary>Never records the typed email, password or code; an unknown user is anonymous.</summary>
+    private static Task RecordFailureAsync(IAuditLog audit, AppUser? user, string reason, CancellationToken cancellationToken)
+    {
+        string userId = user?.Id.ToString() ?? string.Empty;
+        return audit.RecordAsync(
+            new AuditRecord(
+                AuditActions.SignInFailed,
+                user is null ? AuditActors.Anonymous : userId,
+                AuditEntities.User,
+                userId,
+                new Dictionary<string, string> { ["reason"] = reason }),
+            cancellationToken);
     }
 
     /// <summary>The same answer for an unknown email, a wrong password or code, and locked access (B10).</summary>
