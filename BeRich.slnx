@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BeRich.Api/BeRich.Api.csproj" />
+    <Project Path="src/BeRich.Application/BeRich.Application.csproj" />
+    <Project Path="src/BeRich.Domain/BeRich.Domain.csproj" />
+    <Project Path="src/BeRich.Infrastructure/BeRich.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BeRich.ArchitectureTests/BeRich.ArchitectureTests.csproj" />
+    <Project Path="tests/BeRich.IntegrationTests/BeRich.IntegrationTests.csproj" />
+    <Project Path="tests/BeRich.UnitTests/BeRich.UnitTests.csproj" />
+  </Folder>
+</Solution>

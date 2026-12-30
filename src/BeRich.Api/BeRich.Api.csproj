@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\BeRich.Application\BeRich.Application.csproj" />
+    <ProjectReference Include="..\BeRich.Infrastructure\BeRich.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
