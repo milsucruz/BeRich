@@ -1,6 +1,6 @@
 # Spec 01: Foundation
 
-**Status:** in progress, step 4 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
+**Status:** in progress, step 5 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
 
 ## Goal
 A backend that starts, authenticates the user and rejects unwanted access, ready to receive the Spending area.
@@ -34,8 +34,8 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 
 ### Common behavior
 - ✅ **B15.** Every error uses `ProblemDetails` with `code` and `traceId`. Unexpected errors expose no internal details.
-- **B16.** `Idempotency-Key` is a UUID. The key and the response are saved in the same transaction as the operation. Failures are not saved.
-- **B17.** Sign-in, failure, lockout, sign-out and user commands are audited, without passwords or codes.
+- ✅ **B16.** `Idempotency-Key` is a UUID. The key and the response are saved in the same transaction as the operation. Failures are not saved.
+- ✅ **B17.** Sign-in, failure, lockout, sign-out and user commands are audited, without passwords or codes.
 - ✅ **B18.** Logs in JSON, with route, duration, status and `traceId`, without request body, cookies or email.
 
 ## Contracts
@@ -79,6 +79,30 @@ Run with `dotnet run --project src/BeRich.Api -- <command>`:
 
 Passwords are asked twice, without being shown. The local environment is `ASPNETCORE_ENVIRONMENT=Development`.
 
+## Details of B16 and B17
+
+**Idempotency**
+- Only endpoints that declare it require `Idempotency-Key`: in this stage, the test endpoint; from stage 2 on, every `POST` that moves money.
+- The session and the CSRF token are checked before the key, so a repeated request never skips them.
+- `request_hash` is the SHA-256 of the method, the path with its query and the body bytes.
+- Only `2xx` responses are saved. Any other response, or an exception, undoes the operation and the key, so the same key can be tried again.
+- A request whose key is still in progress waits for the first one, then gets its saved response, or runs if the first one failed.
+- The same key with another body or on another endpoint gets `409` with `idempotency.key_reused`.
+- A repeated request gets the saved status and body, not the headers.
+- Keys are kept for now; a cleanup comes when there is a reason for it.
+
+**Auditing**
+
+| Event | `action` | `actor` | `changes` |
+|---|---|---|---|
+| Sign-in | `auth.sign_in` | user id | `{}` |
+| Failed sign-in | `auth.sign_in_failed` | user id, or `anonymous` for an unknown email | `{ "reason": … }`: `unknown_user`, `wrong_password`, `code_missing`, `wrong_code`, `locked_out` or `two_factor_setup_required` |
+| The failure that locks access | `auth.locked_out`, after its `auth.sign_in_failed` | user id | `{}` |
+| Sign-out | `auth.sign_out` | user id | `{}` |
+| `user create`, `reset-password`, `enable-2fa` that change something | `user.created`, `user.password_reset`, `user.two_factor_enabled` | `server_command` | `{}` |
+
+`entity` is `user` and `entity_id` is the user id, empty when unknown. Never recorded: passwords, codes, the authenticator key or the email typed in a failed sign-in.
+
 ## Tables
 Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described in the [database](../database.md).
 
@@ -95,9 +119,9 @@ Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described 
 | ✅ 7 | No CSRF token | I sign in or sign out | I get `auth.csrf_invalid` |
 | ✅ 8 | A user already exists | I run `user create` | The command refuses |
 | ✅ 9 | An open session | I reset the password | The session stops working within 5 minutes |
-| 10 | A finished operation | I repeat it with the same key and content | I get the same response, and it does not run again |
-| 11 | A finished operation | I reuse the key with other content | I get `409` |
-| 12 | Two simultaneous requests with the same key | Both finish | The operation happened once |
+| ✅ 10 | A finished operation | I repeat it with the same key and content | I get the same response, and it does not run again |
+| ✅ 11 | A finished operation | I reuse the key with other content | I get `409` |
+| ✅ 12 | Two simultaneous requests with the same key | Both finish | The operation happened once |
 | ✅ 13 | Connected as `berich_app` | I try to create a table or change `audit_log` | The database refuses |
 | ✅ 14 | The database is down | I call `/health` | I get `503`, without details |
 | ✅ 15 | A forbidden reference between layers | I run the tests | The architecture test fails |
@@ -112,11 +136,11 @@ Idempotency is tested with an endpoint that only exists in the tests.
 | 2 | Compose, database users and first migration | B4 to B7 | ✅ Done |
 | 3 | Errors, logs and `/health` | B15, B18 | ✅ Done |
 | 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | ✅ Done |
-| 5 | Auditing and idempotency | B16, B17 | |
+| 5 | Auditing and idempotency | B16, B17 | ✅ Done |
 | 6 | CI with build, formatting, tests, vulnerable packages and secret scanning | All | |
 
 ## Done when
-- The 15 criteria have passing automated tests.
+- ✅ The 15 criteria have passing automated tests.
 - A fresh clone runs by following the README alone.
 - CI passes on the main branch.
 

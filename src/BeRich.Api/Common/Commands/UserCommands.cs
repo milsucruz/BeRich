@@ -1,6 +1,7 @@
 using System.Text;
 
 using BeRich.Api.Common.Auth;
+using BeRich.Application.Common.Auditing;
 using BeRich.Infrastructure;
 using BeRich.Infrastructure.Common.Identity;
 
@@ -12,7 +13,8 @@ namespace BeRich.Api.Common.Commands;
 /// <summary>
 /// <c>user create</c>, <c>user reset-password</c> and <c>user enable-2fa</c>: the only way to manage
 /// the single user (B8). They connect as berich_app, like the API, and ask for passwords instead of
-/// taking them as arguments (B9).
+/// taking them as arguments (B9). Each command that changes the user is audited (B17), right after
+/// the change; one that changes nothing is not.
 /// </summary>
 public static class UserCommands
 {
@@ -35,13 +37,15 @@ public static class UserCommands
         await using ServiceProvider services = BuildServices(configuration);
         await using AsyncServiceScope scope = services.CreateAsyncScope();
         UserManager<AppUser> users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        IAuditLog audit = scope.ServiceProvider.GetRequiredService<IAuditLog>();
 
         return args switch
         {
-            ["user", "create", ..] => await CreateAsync(users, console, cancellationToken),
-            ["user", "reset-password", ..] => await ResetPasswordAsync(users, console, cancellationToken),
+            ["user", "create", ..] => await CreateAsync(users, audit, console, cancellationToken),
+            ["user", "reset-password", ..] => await ResetPasswordAsync(users, audit, console, cancellationToken),
             ["user", "enable-2fa", ..] => await EnableTwoFactorAsync(
                 users,
+                audit,
                 (IUserAuthenticatorKeyStore<AppUser>)scope.ServiceProvider.GetRequiredService<IUserStore<AppUser>>(),
                 console,
                 cancellationToken),
@@ -49,7 +53,7 @@ public static class UserCommands
         };
     }
 
-    private static async Task<int> CreateAsync(UserManager<AppUser> users, CommandConsole console, CancellationToken cancellationToken)
+    private static async Task<int> CreateAsync(UserManager<AppUser> users, IAuditLog audit, CommandConsole console, CancellationToken cancellationToken)
     {
         if (await users.Users.AnyAsync(cancellationToken))
         {
@@ -83,10 +87,11 @@ public static class UserCommands
             return 1;
         }
 
+        await RecordIfSucceededAsync(result, audit, AuditActions.UserCreated, user, cancellationToken);
         return await ReportAsync(result, console, "User created. Run user enable-2fa before using it outside the local environment.");
     }
 
-    private static async Task<int> ResetPasswordAsync(UserManager<AppUser> users, CommandConsole console, CancellationToken cancellationToken)
+    private static async Task<int> ResetPasswordAsync(UserManager<AppUser> users, IAuditLog audit, CommandConsole console, CancellationToken cancellationToken)
     {
         AppUser? user = await FindUserAsync(users, console, cancellationToken);
         if (user is null)
@@ -103,11 +108,13 @@ public static class UserCommands
         // Changes the hash and the security stamp in one update, which ends the sessions (B13).
         string token = await users.GeneratePasswordResetTokenAsync(user);
         IdentityResult result = await users.ResetPasswordAsync(user, token, password);
+        await RecordIfSucceededAsync(result, audit, AuditActions.PasswordReset, user, cancellationToken);
         return await ReportAsync(result, console, "Password changed. Open sessions end within 5 minutes.");
     }
 
     private static async Task<int> EnableTwoFactorAsync(
         UserManager<AppUser> users,
+        IAuditLog audit,
         IUserAuthenticatorKeyStore<AppUser> keys,
         CommandConsole console,
         CancellationToken cancellationToken)
@@ -138,6 +145,7 @@ public static class UserCommands
 
         // Saves the key, the flag and a new security stamp together; the stamp ends the sessions (B13).
         IdentityResult result = await users.SetTwoFactorEnabledAsync(user, enabled: true);
+        await RecordIfSucceededAsync(result, audit, AuditActions.TwoFactorEnabled, user, cancellationToken);
         return await ReportAsync(result, console, "2FA enabled. Open sessions end within 5 minutes.");
     }
 
@@ -164,6 +172,18 @@ public static class UserCommands
         }
 
         return user;
+    }
+
+    /// <summary>
+    /// Recorded after the change, not in its transaction: a crash in between would lose the record,
+    /// an accepted risk: B17 does not ask for both in one transaction.
+    /// </summary>
+    private static async Task RecordIfSucceededAsync(IdentityResult result, IAuditLog audit, string action, AppUser user, CancellationToken cancellationToken)
+    {
+        if (result.Succeeded)
+        {
+            await audit.RecordAsync(new AuditRecord(action, AuditActors.ServerCommand, AuditEntities.User, user.Id.ToString()), cancellationToken);
+        }
     }
 
     private static async Task<int> ReportAsync(IdentityResult result, CommandConsole console, string success)
