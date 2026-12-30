@@ -8,7 +8,14 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The tests run the same init script as compose.yaml. -->
+    <Content Include="..\..\docker\postgres\init\*.sh" LinkBase="postgres-init" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\compose.yaml" Link="compose.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\.env.example" Link=".env.example" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

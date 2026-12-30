@@ -1,6 +1,6 @@
 # Spec 01: Foundation
 
-**Status:** in progress, step 1 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
+**Status:** in progress, step 2 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
 
 ## Goal
 A backend that starts, authenticates the user and rejects unwanted access, ready to receive the Spending area.
@@ -18,10 +18,10 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 - ✅ **B3.** Architecture tests check the dependencies between layers. Rules between areas are added in the stage where each area is created.
 
 ### Database
-- **B4.** PostgreSQL 18 starts with `docker compose up -d`, reachable only on `127.0.0.1`. The password lives in a `.env` outside Git, with a `.env.example` as a template.
-- **B5.** Two users: `berich_migrator`, owner of the objects, and `berich_app`, used by the API. The AI user is created in stage 6.
-- **B6.** Migrations are applied by a command. The API never changes the database on startup.
-- **B7.** `berich_app` cannot create or change tables, and can only insert into and read `audit_log`.
+- ✅ **B4.** PostgreSQL 18 starts with `docker compose up -d`, reachable only on `127.0.0.1`. The passwords live in a `.env` outside Git, with a `.env.example` as a template.
+- ✅ **B5.** Two users: `berich_migrator`, owner of the objects, and `berich_app`, used by the API. The AI user is created in stage 6.
+- ✅ **B6.** Migrations are applied by a command. The API never changes the database on startup.
+- ✅ **B7.** `berich_app` cannot create or change tables, and can only insert into and read `audit_log`.
 
 ### Access
 - **B8.** There is no sign-up through the API. Only one user can exist.
@@ -81,7 +81,7 @@ Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described 
 
 | # | Given | When | Then |
 |---|---|---|---|
-| 1 | An empty database | I apply the migrations | Tables are created, and repeating the command changes nothing |
+| ✅ 1 | An empty database | I apply the migrations | Tables are created, and repeating the command changes nothing |
 | 2 | No session | I call `/auth/me` | I get `401` with `auth.required` |
 | 3 | A user without 2FA, local environment | I sign in with the correct password | I get the cookie, and `/auth/me` answers |
 | 4 | A user with 2FA | I sign in without a code | I get `auth.two_factor_required` and no cookie |
@@ -93,7 +93,7 @@ Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described 
 | 10 | A finished operation | I repeat it with the same key and content | I get the same response, and it does not run again |
 | 11 | A finished operation | I reuse the key with other content | I get `409` |
 | 12 | Two simultaneous requests with the same key | Both finish | The operation happened once |
-| 13 | Connected as `berich_app` | I try to create a table or change `audit_log` | The database refuses |
+| ✅ 13 | Connected as `berich_app` | I try to create a table or change `audit_log` | The database refuses |
 | 14 | The database is down | I call `/health` | I get `503`, without details |
 | ✅ 15 | A forbidden reference between layers | I run the tests | The architecture test fails |
 
@@ -104,7 +104,7 @@ Idempotency is tested with an endpoint that only exists in the tests.
 | Step | Delivers | Requirements | Status |
 |---|---|---|---|
 | 1 | Solution, standards and architecture tests | B1 to B3 | ✅ Done |
-| 2 | Compose, database users and first migration | B4 to B7 | |
+| 2 | Compose, database users and first migration | B4 to B7 | ✅ Done |
 | 3 | Errors, logs and `/health` | B15, B18 | |
 | 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | |
 | 5 | Auditing and idempotency | B16, B17 | |

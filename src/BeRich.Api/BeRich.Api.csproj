@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>berich-api</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\BeRich.Application\BeRich.Application.csproj" />
     <ProjectReference Include="..\BeRich.Infrastructure\BeRich.Infrastructure.csproj" />

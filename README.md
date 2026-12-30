@@ -12,21 +12,53 @@ Personal finance tracker with an AI assistant. Built for personal use and as a p
 
 ## Getting started
 
-Requires the .NET SDK 10.0.4xx, 10.0.404 or later.
+Requires the .NET SDK 10.0.4xx, 10.0.404 or later, and Docker (Docker Desktop or OrbStack) running.
 
 ```bash
+dotnet tool restore
 dotnet build
+```
+
+### Database
+
+PostgreSQL 18 runs in Docker, listening only on `127.0.0.1:5432`. It has two users: `berich_migrator` owns the tables and applies migrations; `berich_app` is what the API uses, with fewer permissions.
+
+1. Copy the template and replace every password:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start PostgreSQL. The users are created the first time, when the volume is empty; after changing a password in `.env`, recreate it with `docker compose down -v` (this erases the data).
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Give the API the same passwords through user-secrets, which stay outside the repository:
+
+   ```bash
+   dotnet user-secrets set --project src/BeRich.Api "ConnectionStrings:Migrator" "Host=127.0.0.1;Port=5432;Database=berich;Username=berich_migrator;Password=<BERICH_MIGRATOR_PASSWORD>"
+   dotnet user-secrets set --project src/BeRich.Api "ConnectionStrings:App" "Host=127.0.0.1;Port=5432;Database=berich;Username=berich_app;Password=<BERICH_APP_PASSWORD>"
+   ```
+
+4. Apply the migrations. The API never does it on startup; run this again after pulling new migrations.
+
+   ```bash
+   dotnet run --project src/BeRich.Api -- db migrate
+   ```
+
+### Run and test
+
+```bash
+dotnet run --project src/BeRich.Api
 ```
 
 ```bash
 dotnet test
 ```
 
-```bash
-dotnet run --project src/BeRich.Api
-```
-
-The API has no endpoints yet. PostgreSQL, through Docker, becomes a requirement in the next step.
+The integration tests start their own PostgreSQL containers through Testcontainers, so they only need Docker running, not the database above. The API has no endpoints yet.
 
 ## Documentation
 
