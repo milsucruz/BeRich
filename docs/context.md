@@ -2,7 +2,7 @@
 
 Entry point for anyone working on the project, human or AI. It summarizes what was decided; the details live in the linked documents. If they disagree, the detailed document wins and this one must be fixed.
 
-**Updated:** 2026-12-30 · **Status:** stage 1 in progress, step 2 of 6 done · **Next:** step 3 of the [stage 1 spec](specs/01-foundation.md)
+**Updated:** 2026-12-30 · **Status:** stage 1 in progress, step 3 of 6 done · **Next:** step 4 of the [stage 1 spec](specs/01-foundation.md)
 
 ## What it is
 

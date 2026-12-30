@@ -41,6 +41,12 @@ public partial class PostgresDatabase : IAsyncLifetime
         await _container.StartAsync(TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Stops the container, as if the database went down. It is not started again.</summary>
+    public async Task StopAsync()
+    {
+        await _container.StopAsync(TestContext.Current.CancellationToken);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _container.DisposeAsync();

@@ -58,7 +58,9 @@ dotnet run --project src/BeRich.Api
 dotnet test
 ```
 
-The integration tests start their own PostgreSQL containers through Testcontainers, so they only need Docker running, not the database above. The API has no endpoints yet.
+The integration tests start their own PostgreSQL containers through Testcontainers, so they only need Docker running, not the database above.
+
+`GET /health` answers `200` when the API reaches the database and `503` when it does not. Logs are written to the console as JSON, one object per line.
 
 ## Documentation
 

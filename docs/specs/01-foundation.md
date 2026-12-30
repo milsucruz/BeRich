@@ -1,6 +1,6 @@
 # Spec 01: Foundation
 
-**Status:** in progress, step 2 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
+**Status:** in progress, step 3 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
 
 ## Goal
 A backend that starts, authenticates the user and rejects unwanted access, ready to receive the Spending area.
@@ -33,10 +33,10 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 - **B14.** Every request that changes data requires a CSRF token, sign-in included.
 
 ### Common behavior
-- **B15.** Every error uses `ProblemDetails` with `code` and `traceId`. Unexpected errors expose no internal details.
+- ✅ **B15.** Every error uses `ProblemDetails` with `code` and `traceId`. Unexpected errors expose no internal details.
 - **B16.** `Idempotency-Key` is a UUID. The key and the response are saved in the same transaction as the operation. Failures are not saved.
 - **B17.** Sign-in, failure, lockout, sign-out and user commands are audited, without passwords or codes.
-- **B18.** Logs in JSON, with route, duration, status and `traceId`, without request body, cookies or email.
+- ✅ **B18.** Logs in JSON, with route, duration, status and `traceId`, without request body, cookies or email.
 
 ## Contracts
 
@@ -46,7 +46,7 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 | `POST /api/v1/auth/login` | `email`, `password`, `code?` | `204` and cookie | `401`, `403`, `429` |
 | `POST /api/v1/auth/logout` | None | `204` | `401` |
 | `GET /api/v1/auth/me` | None | `200` `{ "email": "…", "twoFactorEnabled": true }` | `401` |
-| `GET /health` | None | `200` | `503` without a database |
+| `GET /health` | None | `200` | `503` with `service.unavailable`, without a database |
 
 The CSRF token goes in the `X-CSRF-TOKEN` header and must be requested again after sign-in.
 
@@ -60,6 +60,9 @@ The CSRF token goes in the `X-CSRF-TOKEN` header and must be requested again aft
 | `auth.two_factor_setup_required` | 403 | 2FA disabled outside the local environment |
 | `idempotency.key_required` | 400 | Missing or invalid key |
 | `idempotency.key_reused` | 409 | Same key with different content |
+| `not_found` | 404 | No route matches the request |
+| `method_not_allowed` | 405 | The route exists but not for this method |
+| `service.unavailable` | 503 | `/health` cannot reach the database |
 | `rate_limit.exceeded` | 429 | Limit reached |
 | `unexpected` | 500 | Unexpected failure |
 
@@ -94,7 +97,7 @@ Schema `app`: Identity tables, `audit_log` and `idempotency_keys`, as described 
 | 11 | A finished operation | I reuse the key with other content | I get `409` |
 | 12 | Two simultaneous requests with the same key | Both finish | The operation happened once |
 | ✅ 13 | Connected as `berich_app` | I try to create a table or change `audit_log` | The database refuses |
-| 14 | The database is down | I call `/health` | I get `503`, without details |
+| ✅ 14 | The database is down | I call `/health` | I get `503`, without details |
 | ✅ 15 | A forbidden reference between layers | I run the tests | The architecture test fails |
 
 Idempotency is tested with an endpoint that only exists in the tests.
@@ -105,7 +108,7 @@ Idempotency is tested with an endpoint that only exists in the tests.
 |---|---|---|---|
 | 1 | Solution, standards and architecture tests | B1 to B3 | ✅ Done |
 | 2 | Compose, database users and first migration | B4 to B7 | ✅ Done |
-| 3 | Errors, logs and `/health` | B15, B18 | |
+| 3 | Errors, logs and `/health` | B15, B18 | ✅ Done |
 | 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | |
 | 5 | Auditing and idempotency | B16, B17 | |
 | 6 | CI with build, formatting, tests, vulnerable packages and secret scanning | All | |
