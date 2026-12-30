@@ -1,11 +1,16 @@
 using BeRich.Domain.Common;
+using BeRich.Infrastructure.Common.Identity;
 
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BeRich.Infrastructure.Common.Persistence;
 
-/// <summary>The single DbContext of BeRich. Each area keeps its tables in its own schema.</summary>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+/// <summary>
+/// The single DbContext of BeRich. Each area keeps its tables in its own schema.
+/// It holds the Identity user tables, without roles: there is a single user.
+/// </summary>
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUserContext<AppUser, Guid>(options)
 {
     public const string AppSchema = "app";
 
@@ -21,8 +26,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, AppSchema));
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        base.OnModelCreating(builder);
+        IdentityConfiguration.Apply(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

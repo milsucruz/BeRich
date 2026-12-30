@@ -1,5 +1,6 @@
 using BeRich.Infrastructure.Common.Persistence;
 
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,5 +16,11 @@ public static class DependencyInjection
                 ?? throw new InvalidOperationException("Connection string 'App' is not configured.")));
 
         return services;
+    }
+
+    /// <summary>Keeps the Identity user in the app schema, through the single DbContext.</summary>
+    public static IdentityBuilder AddUserStore(this IdentityBuilder builder)
+    {
+        return builder.AddEntityFrameworkStores<AppDbContext>();
     }
 }

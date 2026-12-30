@@ -111,6 +111,20 @@ public partial class PostgresDatabase : IAsyncLifetime
             """) ?? string.Empty;
     }
 
+    /// <summary>Removes the user, if the table exists, so each test starts without one.</summary>
+    public Task ResetUsersAsync()
+    {
+        return ExecuteAsync(SuperuserConnectionString, """
+            DO $$
+            BEGIN
+                IF to_regclass('app.users') IS NOT NULL THEN
+                    TRUNCATE app.users CASCADE;
+                END IF;
+            END
+            $$
+            """);
+    }
+
     private string WithUser(string username, string password)
     {
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
