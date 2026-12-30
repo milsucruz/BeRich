@@ -1,0 +1,15 @@
+name: Probe
+
+# Temporary: checks whether GitHub-hosted runners pick up any job in this repository.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo ok
