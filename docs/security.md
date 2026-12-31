@@ -6,6 +6,7 @@
 - CSRF token on every request that changes data.
 - 2FA through an authenticator app, mandatory outside the local environment.
 - Temporary lockout after 5 failures, and rate limiting on sign-in.
+- Sign-in attempts run one at a time, through a database lock, so simultaneous guesses are each counted. An attempt that started finishes even if the client disconnects. Accepted cost: under a flood of attempts, sign-ins wait in line, and may fail after the database command timeout. Revisit when hosting is chosen.
 - React and API on the same domain; CORS disabled by default.
 
 ## Data

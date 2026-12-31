@@ -56,6 +56,8 @@ Value objects: `Money`, `Quantity`, `StatementMonth` and typed IDs.
 
 Reads do not go through aggregates. They use EF Core projections over `IAppDbContext`.
 
+The `/auth` routes are the exception: their logic stays in the `Api` endpoints, without handlers, because it depends on `SignInManager` and the session cookie. The transaction of a sign-in attempt comes from `ISignInLock`, defined in `Application` and implemented in `Infrastructure`.
+
 ## Code standards
 
 | Topic | Standard |

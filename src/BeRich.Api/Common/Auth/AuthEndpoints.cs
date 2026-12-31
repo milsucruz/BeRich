@@ -1,5 +1,6 @@
 using BeRich.Api.Common.Errors;
 using BeRich.Application.Common.Auditing;
+using BeRich.Application.Common.Auth;
 using BeRich.Infrastructure.Common.Identity;
 
 using Microsoft.AspNetCore.Antiforgery;
@@ -63,6 +64,7 @@ public static class AuthEndpoints
         SignInManager<AppUser> signIn,
         IHostEnvironment environment,
         IAuditLog audit,
+        ISignInLock signInLock,
         CancellationToken cancellationToken)
     {
         Dictionary<string, string[]> errors = [];
@@ -81,6 +83,23 @@ public static class AuthEndpoints
             return TypedResults.ValidationProblem(errors, extensions: new Dictionary<string, object?> { ["code"] = ErrorCodes.ValidationFailed });
         }
 
+        // A client may give up while waiting, but not once its attempt started: hanging up must not
+        // undo the failure count or the audit record. Every outcome is committed, refusals included.
+        await using ISignInAttempt attempt = await signInLock.AcquireAsync(cancellationToken);
+        IResult result = await AttemptSignInAsync(request, users, signIn, environment, audit, CancellationToken.None);
+        await attempt.CompleteAsync(CancellationToken.None);
+        return result;
+    }
+
+    /// <summary>One attempt, with no other running: the user is read after the previous one ended.</summary>
+    private static async Task<IResult> AttemptSignInAsync(
+        LoginRequest request,
+        UserManager<AppUser> users,
+        SignInManager<AppUser> signIn,
+        IHostEnvironment environment,
+        IAuditLog audit,
+        CancellationToken cancellationToken)
+    {
         AppUser? user = await users.FindByEmailAsync(request.Email!);
         if (user is null)
         {

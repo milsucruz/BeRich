@@ -1,6 +1,8 @@
 using BeRich.Application.Common.Auditing;
+using BeRich.Application.Common.Auth;
 using BeRich.Application.Common.Idempotency;
 using BeRich.Infrastructure.Common.Auditing;
+using BeRich.Infrastructure.Common.Auth;
 using BeRich.Infrastructure.Common.Idempotency;
 using BeRich.Infrastructure.Common.Persistence;
 
@@ -20,6 +22,7 @@ public static class DependencyInjection
                 ?? throw new InvalidOperationException("Connection string 'App' is not configured.")));
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddScoped<ISignInLock, SignInLock>();
 
         return services;
     }

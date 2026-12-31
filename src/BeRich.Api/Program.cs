@@ -28,6 +28,8 @@ builder.Logging.AddJsonConsole(options =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddErrorHandling();
+// B15: in Development, a body that cannot be read would be thrown and answered as unexpected (500).
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddDatabaseHealth();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddUserIdentity().AddSignInManager();

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 using BeRich.IntegrationTests.Database;
@@ -157,5 +158,30 @@ public sealed class SignInTests(MigratedPostgresDatabase database) : AuthTestBas
         JsonElement errors = (await AuthClient.ReadJsonAsync(response)).GetProperty("errors");
         Assert.True(errors.TryGetProperty("email", out _));
         Assert.True(errors.TryGetProperty("password", out _));
+    }
+
+    // B15: a body that cannot be read is the client's error, in every environment. There are no
+    // errors per field, since no field was read.
+    [Theory]
+    [InlineData("Development", "{\"email\":", "application/json", 400)]
+    [InlineData("Development", "{\"email\":1,\"password\":\"x\"}", "application/json", 400)]
+    [InlineData("Development", "", "application/json", 400)]
+    [InlineData("Development", "null", "application/json", 400)]
+    [InlineData("Development", "{}", "text/plain", 415)]
+    [InlineData("Production", "{\"email\":", "application/json", 400)]
+    [InlineData("Production", "{}", "text/plain", 415)]
+    public async Task Unreadable_body_returns_validation_failed(string environment, string body, string contentType, int status)
+    {
+        using AuthClient client = StartApi(environment).CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login")
+        {
+            Content = new StringContent(body, Encoding.UTF8, contentType),
+        };
+        request.Headers.Add(AuthClient.CsrfHeader, await client.GetCsrfTokenAsync());
+
+        using HttpResponseMessage response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Equal("validation.failed", await AuthClient.ProblemCodeAsync(response));
     }
 }

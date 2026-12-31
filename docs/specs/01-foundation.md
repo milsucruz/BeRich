@@ -43,7 +43,7 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 | Route | Input | Success | Errors |
 |---|---|---|---|
 | `GET /api/v1/auth/csrf` | None | `200` `{ "token": "…" }` | None specific |
-| `POST /api/v1/auth/login` | `email`, `password`, `code?` | `204` and cookie | `400`, `401`, `403`, `429` |
+| `POST /api/v1/auth/login` | `email`, `password`, `code?` | `204` and cookie | `400`, `401`, `403`, `413`, `415`, `429` |
 | `POST /api/v1/auth/logout` | None | `204` | `400`, `401` |
 | `GET /api/v1/auth/me` | None | `200` `{ "email": "…", "twoFactorEnabled": true }` | `401` |
 | `GET /health` | None | `200` | `503` with `service.unavailable`, without a database |
@@ -52,7 +52,8 @@ The CSRF token goes in the `X-CSRF-TOKEN` header and must be requested again aft
 
 | `code` | Status | When |
 |---|---|---|
-| `validation.failed` | 400 | Invalid format, with errors per field |
+| `validation.failed` | 400 | Invalid format. With errors per field when the body could be read; without them when it could not |
+| `validation.failed` | 413, 415 | Body too large, or with a content type that is not JSON |
 | `auth.csrf_invalid` | 400 | Missing or invalid token |
 | `auth.required` | 401 | No session |
 | `auth.invalid_credentials` | 401 | Wrong email, password or code, or locked access |
