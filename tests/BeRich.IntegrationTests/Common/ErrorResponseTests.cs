@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,6 +13,7 @@ namespace BeRich.IntegrationTests.Common;
 public sealed class ErrorResponseTests : IAsyncDisposable
 {
     private const string _throwRoute = "/test/throw";
+    private const string _tooLargeRoute = "/test/too-large";
     private const string _exceptionMessage = "internal-detail-6f1c2a";
 
     private readonly CapturedLogs _logs = new();
@@ -113,6 +115,22 @@ public sealed class ErrorResponseTests : IAsyncDisposable
         Assert.DoesNotContain(_logs.Entries, entry => entry.Contains(_exceptionMessage, StringComparison.Ordinal));
     }
 
+    // B15: a body over the server limit is refused with 413. The in-memory server has no limit, so a
+    // route that only exists in the tests answers with that status.
+    [Fact]
+    public async Task Body_too_large_returns_problem_details_with_validation_failed_code()
+    {
+        using HttpClient client = _factory.CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync(
+            new Uri(_tooLargeRoute, UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        JsonElement problem = await ReadProblemAsync(response);
+        Assert.Equal("validation.failed", problem.GetProperty("code").GetString());
+    }
+
     private static async Task<JsonElement> ReadProblemAsync(HttpResponseMessage response)
     {
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -121,7 +139,8 @@ public sealed class ErrorResponseTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// Adds, at the end of the API pipeline, a route that only exists in the tests and always throws.
+    /// Adds, at the end of the API pipeline, routes that only exist in the tests: one always throws, the
+    /// other answers 413.
     /// It runs inside the error handling configured by Program.
     /// </summary>
     private sealed class ThrowingEndpoint : IStartupFilter
@@ -131,6 +150,11 @@ public sealed class ErrorResponseTests : IAsyncDisposable
             next(app);
             app.Map(_throwRoute, branch => branch.Run(
                 _ => throw new InvalidOperationException(_exceptionMessage)));
+            app.Map(_tooLargeRoute, branch => branch.Run(context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                return Task.CompletedTask;
+            }));
         };
     }
 }
