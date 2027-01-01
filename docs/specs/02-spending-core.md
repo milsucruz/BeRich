@@ -1,6 +1,6 @@
 # Spec 02: Spending core
 
-**Status:** awaiting approval · **Depends on:** stage 1 · **Rules:** G1 to G6 and G20 to G22
+**Status:** in progress · **Depends on:** stage 1 · **Rules:** G1 to G6 and G20 to G22
 
 ## Goal
 Record money in and out, including meal benefits, and see the result of the month.
@@ -13,7 +13,7 @@ Record money in and out, including meal benefits, and see the result of the mont
 ## Requirements
 
 ### Ledger
-- **2.1.** A `Transaction` can only be created with entries that add up to zero. The database checks it again on commit.
+- **2.1.** A `Transaction` can only be created with at least two entries that add up to zero. Each entry points to an account or a category, never both, and its amount is not zero. The database checks the sum again on commit.
 - **2.2.** The domain sets the signs:
 
 | Kind | Account | Counterpart |
@@ -22,13 +22,17 @@ Record money in and out, including meal benefits, and see the result of the mont
 | Income | + | − income category |
 | Refund | + | − expense category |
 | Transfer | − source | + destination |
+| Opening | same sign as the balance | opposite sign, opening balance system category |
+| Reversal | every entry of the original with the opposite sign, on the same date | |
 
-- **2.3.** `Money` accepts up to two decimal places and rejects more, without rounding.
+The amount informed is always greater than zero, and a transfer requires two different accounts.
+
+- ✅ **2.3.** `Money` can be negative or zero. It accepts up to two decimal places, ignoring trailing zeros, and rejects more, without rounding. It also rejects values that do not fit in `numeric(19,2)`.
 - **2.4.** `ILedger` offers posting and reversing. It is the only entry point for other areas.
 
 ### Accounts
 - **2.5.** Types accepted in this stage: checking, savings, cash and benefit.
-- **2.6.** An account is created with an opening date and an opening balance, which can be zero or negative. Transactions before the opening are rejected.
+- **2.6.** An account is created with an opening date and an opening balance, which can be zero or negative. Transactions before the opening are rejected. A zero opening balance creates no transaction.
 - **2.7.** Correcting the opening balance reverses the old entry and creates another on the same date.
 - **2.8.** Negative balances are allowed and flagged.
 - **2.9.** An account can only be archived with a zero balance and no future entries.
@@ -92,6 +96,20 @@ Routes: `/accounts`, `/accounts/{id}`, `/accounts/{id}/opening-balance`, `/categ
 | `benefit.transfer_not_allowed` | 422 | Transfer with a benefit account |
 | `account.not_empty` | 422 | Archiving an account with balance or future entries |
 | `concurrency.conflict` | 409 | Outdated `version` |
+| `money.too_many_decimals` | 422 | More than two decimal places |
+| `money.out_of_range` | 422 | Value does not fit in `numeric(19,2)` |
+| `transaction.invalid_amount` | 422 | Amount zero or negative |
+| `transaction.same_account` | 422 | Transfer to the same account |
+
+## Code conventions
+
+- **2.18.** Responses never return a bare enum. Each one is an `EnumValue`, such as `{ "value": "expense", "label": "Expense" }`. `value` is the stable code that requests also send, and requests send only that string. The domain keeps plain enums; the mapping to `value` and `label` is explicit, so renaming a C# member never changes the contract.
+- **2.19.** Local variables are declared with their explicit type. `var` is not used.
+- **2.20.** Every asynchronous method that does I/O receives a `CancellationToken` as its last parameter and passes it on. Work that must finish even if the client gives up, such as auditing a sign-in attempt, does not use the request token.
+- **2.21.** Entities have no public setters. State is private to set, collections are exposed as read-only, and changes go through methods that apply the rules.
+- **2.22.** An entity is created through a constructor or factory that receives everything it requires and leaves it valid. A parameterless constructor is private and exists only for EF Core.
+- **2.23.** A method or constructor takes at most four parameters, not counting the `CancellationToken`. From five on, they are grouped in a class: a `Command` for the input of a use case, or a record named after what it holds in the domain. Endpoint handlers, constructors filled by dependency injection, generated logging methods and the grouping records themselves are exempt.
+- **2.24.** Names are written in full, without abbreviations. Established names, such as `Id`, `Http`, `Csrf`, `Ofx`, `Csv` and the terms of the glossary, are allowed.
 
 ## Acceptance criteria
 
@@ -113,7 +131,7 @@ Routes: `/accounts`, `/accounts/{id}`, `/accounts/{id}/opening-balance`, `/categ
 | 14 | Two `PATCH` requests with the same version | I send both | The second gets `409` |
 
 ## Build order
-1. `Money`, `Transaction` and `Entry`, with unit tests.
+1. ✅ `Money`, `Transaction` and `Entry`, with unit tests.
 2. Tables, sum check in the database and permissions.
 3. Accounts and categories.
 4. Transactions, reversals and `ILedger`.
