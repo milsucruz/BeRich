@@ -37,7 +37,7 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 - ✅ **B16.** `Idempotency-Key` is a UUID. The key and the response are saved in the same transaction as the operation. Failures are not saved.
 - ✅ **B17.** Sign-in, failure, lockout, sign-out and user commands are audited, without passwords or codes.
 - ✅ **B18.** Logs in JSON, with route, duration, status and `traceId`, without request body, cookies or email.
-- ✅ **B19.** The application generates the OpenAPI document of the routes under `/api/v1`, with their responses, session, CSRF token and idempotency key. It is served only in the local environment.
+- ✅ **B19.** The application generates the OpenAPI document of the routes under `/api/v1`, with their responses, session, CSRF token and idempotency key. It is served only in the local environment, with Swagger UI to browse it.
 
 ## Contracts
 
@@ -49,6 +49,7 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 | `GET /api/v1/auth/me` | None | `200` `{ "email": "…", "twoFactorEnabled": true }` | `401` |
 | `GET /health` | None | `200` | `503` with `service.unavailable`, without a database |
 | `GET /openapi/v1.json` | None | `200` and the document | `404` outside the local environment |
+| `GET /swagger` | None | Swagger UI | `404` outside the local environment |
 
 The CSRF token goes in the `X-CSRF-TOKEN` header and must be requested again after sign-in.
 

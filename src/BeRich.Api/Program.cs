@@ -52,10 +52,11 @@ app.UseIdempotencyBuffering();
 
 app.MapDatabaseHealth();
 
-// B19: /openapi/v1.json, only in the local environment.
+// B19: /openapi/v1.json and its page at /swagger, only in the local environment.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "BeRich v1"));
 }
 
 // Everything under /api/v1 requires a session and, when it changes data, a CSRF token.

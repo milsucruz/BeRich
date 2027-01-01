@@ -98,6 +98,29 @@ public sealed class OpenApiDocumentTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Swagger_ui_shows_the_document_in_the_local_environment()
+    {
+        using HttpClient client = Start("Development").CreateClient();
+
+        using HttpResponseMessage page = await client.GetAsync(new Uri("/swagger/index.html", UriKind.Relative), TestContext.Current.CancellationToken);
+        using HttpResponseMessage setup = await client.GetAsync(new Uri("/swagger/index.js", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType);
+        Assert.Contains(_documentRoute, await setup.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Swagger_ui_is_not_served_outside_the_local_environment()
+    {
+        using HttpClient client = Start("Production").CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync(new Uri("/swagger/index.html", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private static JsonElement Operation(JsonElement document, string path, string method)
     {
         return document.GetProperty("paths").GetProperty(path).GetProperty(method);
