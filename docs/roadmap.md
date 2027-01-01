@@ -31,7 +31,7 @@ An item is never marked on intention or partial work. If it stops being true, th
 
 | Stage | Spec | Status |
 |---|---|---|
-| 1 | [Foundation](specs/01-foundation.md) | In progress, step 5 of 6 done |
+| 1 | [Foundation](specs/01-foundation.md) | Done |
 | 2 | [Spending core](specs/02-spending-core.md) | Awaiting approval |
 | 3 | [Spending full](specs/03-spending-full.md) | Awaiting approval |
 | 4 | [Lending](specs/04-lending.md) | Awaiting approval |

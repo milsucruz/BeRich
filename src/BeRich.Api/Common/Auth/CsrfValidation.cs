@@ -13,6 +13,9 @@ public static class CsrfValidation
     public const string HeaderName = "X-CSRF-TOKEN";
     public const string CookieName = "berich.csrf";
 
+    /// <summary>Marks the endpoints that check the token, for the OpenAPI document.</summary>
+    public sealed class Protected;
+
     public static IServiceCollection AddCsrfValidation(this IServiceCollection services)
     {
         return services.AddAntiforgery(options =>
@@ -25,13 +28,19 @@ public static class CsrfValidation
         });
     }
 
+    public static bool ChangesData(string method)
+    {
+        return !(HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method));
+    }
+
     public static TBuilder RequireCsrfToken<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder
     {
+        builder.Add(endpoint => endpoint.Metadata.Add(new Protected()));
         return builder.AddEndpointFilter(async (context, next) =>
         {
             HttpContext http = context.HttpContext;
-            if (HttpMethods.IsGet(http.Request.Method) || HttpMethods.IsHead(http.Request.Method) || HttpMethods.IsOptions(http.Request.Method))
+            if (!ChangesData(http.Request.Method))
             {
                 return await next(context);
             }

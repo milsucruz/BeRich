@@ -67,6 +67,8 @@ dotnet run --project src/BeRich.Api -- user reset-password  # new password; open
 dotnet run --project src/BeRich.Api
 ```
 
+The API listens on `https://localhost:7180`. If it does not start because there is no development certificate, create one with `dotnet dev-certs https`; add `--trust` for the browser to accept it. In the local environment, Swagger UI is at `/swagger` and the OpenAPI document at `/openapi/v1.json`. To call a route that changes data from Swagger UI, run `GET /api/v1/auth/csrf` first and paste the token into `X-CSRF-TOKEN`; after signing in, get a new one.
+
 ```bash
 dotnet test
 ```
