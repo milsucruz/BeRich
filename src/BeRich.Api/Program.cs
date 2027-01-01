@@ -1,5 +1,6 @@
 using BeRich.Api.Common.Auth;
 using BeRich.Api.Common.Commands;
+using BeRich.Api.Common.Documentation;
 using BeRich.Api.Common.Endpoints;
 using BeRich.Api.Common.Errors;
 using BeRich.Api.Common.Health;
@@ -36,6 +37,7 @@ builder.Services.AddUserIdentity().AddSignInManager();
 builder.Services.AddSessionCookie();
 builder.Services.AddCsrfValidation();
 builder.Services.AddSignInRateLimit();
+builder.Services.AddApiDocument();
 
 var app = builder.Build();
 
@@ -49,6 +51,12 @@ app.UseRateLimiter();
 app.UseIdempotencyBuffering();
 
 app.MapDatabaseHealth();
+
+// B19: /openapi/v1.json, only in the local environment.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
 // Everything under /api/v1 requires a session and, when it changes data, a CSRF token.
 RouteGroupBuilder api = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfToken();

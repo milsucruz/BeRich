@@ -18,7 +18,7 @@ public static class Idempotency
     public static RouteHandlerBuilder RequireIdempotencyKey(this RouteHandlerBuilder builder)
     {
         return builder
-            .WithMetadata(new IdempotentEndpoint())
+            .WithMetadata(new Required())
             .AddEndpointFilter(InvokeAsync);
     }
 
@@ -30,7 +30,7 @@ public static class Idempotency
     {
         return app.Use((context, next) =>
         {
-            if (context.GetEndpoint()?.Metadata.GetMetadata<IdempotentEndpoint>() is not null)
+            if (context.GetEndpoint()?.Metadata.GetMetadata<Required>() is not null)
             {
                 context.Request.EnableBuffering();
             }
@@ -131,7 +131,8 @@ public static class Idempotency
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
-    private sealed class IdempotentEndpoint;
+    /// <summary>Marks the endpoints that require the key.</summary>
+    public sealed class Required;
 
     /// <summary>A saved response, sent again with its status and body; headers are not saved.</summary>
     private sealed class SavedResult(SavedResponse response) : IResult

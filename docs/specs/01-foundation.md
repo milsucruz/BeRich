@@ -1,12 +1,12 @@
 # Spec 01: Foundation
 
-**Status:** in progress, step 5 of 6 done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
+**Status:** done · **Depends on:** Docker Desktop or OrbStack, from step 2 on
 
 ## Goal
 A backend that starts, authenticates the user and rejects unwanted access, ready to receive the Spending area.
 
 ## Scope
-**Includes:** solution, database, sign-in with 2FA, errors, idempotency, auditing, health, tests and CI.
+**Includes:** solution, database, sign-in with 2FA, errors, idempotency, auditing, health, OpenAPI, tests and CI.
 
 **Does not include:** accounts, transactions, money, AI, frontend and hosting.
 
@@ -37,6 +37,7 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 - ✅ **B16.** `Idempotency-Key` is a UUID. The key and the response are saved in the same transaction as the operation. Failures are not saved.
 - ✅ **B17.** Sign-in, failure, lockout, sign-out and user commands are audited, without passwords or codes.
 - ✅ **B18.** Logs in JSON, with route, duration, status and `traceId`, without request body, cookies or email.
+- ✅ **B19.** The application generates the OpenAPI document of the routes under `/api/v1`, with their responses, session, CSRF token and idempotency key. It is served only in the local environment.
 
 ## Contracts
 
@@ -47,6 +48,7 @@ A backend that starts, authenticates the user and rejects unwanted access, ready
 | `POST /api/v1/auth/logout` | None | `204` | `400`, `401` |
 | `GET /api/v1/auth/me` | None | `200` `{ "email": "…", "twoFactorEnabled": true }` | `401` |
 | `GET /health` | None | `200` | `503` with `service.unavailable`, without a database |
+| `GET /openapi/v1.json` | None | `200` and the document | `404` outside the local environment |
 
 The CSRF token goes in the `X-CSRF-TOKEN` header and must be requested again after sign-in.
 
@@ -138,12 +140,13 @@ Idempotency is tested with an endpoint that only exists in the tests.
 | 3 | Errors, logs and `/health` | B15, B18 | ✅ Done |
 | 4 | User commands, sign-in, CSRF and 2FA | B8 to B14 | ✅ Done |
 | 5 | Auditing and idempotency | B16, B17 | ✅ Done |
-| 6 | CI with build, formatting, tests, vulnerable packages and secret scanning | All | |
+| 6 | CI with build, formatting, tests, vulnerable packages and secret scanning | All | ✅ Done |
 
 ## Done when
 - ✅ The 15 criteria have passing automated tests.
-- A fresh clone runs by following the README alone.
-- CI passes on the main branch.
+- ✅ A fresh clone runs by following the README alone.
+- ✅ CI passes on the main branch.
 
 ## Decisions
 - CI runs on GitHub Actions, on every pull request and on every push to `main`.
+- The OpenAPI document leaves out `/health`, which is not part of the API under `/api/v1`.

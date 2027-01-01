@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 using BeRich.Api.Common.Errors;
 using BeRich.Application.Common.Auditing;
 using BeRich.Application.Common.Auth;
@@ -28,16 +30,29 @@ public static class AuthEndpoints
         RouteGroupBuilder auth = api.MapGroup("/auth");
 
         auth.MapGet("/csrf", GetCsrfToken).AllowAnonymous();
-        auth.MapPost("/login", LoginAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit.PolicyName);
-        auth.MapPost("/logout", LogoutAsync);
-        auth.MapGet("/me", MeAsync);
+        auth.MapPost("/login", LoginAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit.PolicyName)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        auth.MapPost("/logout", LogoutAsync)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        auth.MapGet("/me", MeAsync)
+            .Produces<MeResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         return auth;
     }
 
     public sealed record CsrfTokenResponse(string Token);
 
-    public sealed record LoginRequest(string? Email, string? Password, string? Code);
+    /// <remarks><c>[Required]</c> only describes the input; the endpoint checks it itself.</remarks>
+    public sealed record LoginRequest([property: Required] string? Email, [property: Required] string? Password, string? Code = null);
 
     public sealed record MeResponse(string Email, bool TwoFactorEnabled);
 
