@@ -63,6 +63,12 @@ The `/auth` routes are the exception: their logic stays in the `Api` endpoints, 
 | Topic | Standard |
 |---|---|
 | Language | Everything in English, as defined in the [project context](context.md#rules-that-must-not-be-broken) |
+| Names | Written in full, without abbreviations; established names such as `Id`, `Http`, `Csv` and the glossary terms are allowed |
+| Variables | Explicit type; no `var` |
+| Async | Methods that do I/O take a `CancellationToken` last and pass it on; work that must finish anyway, such as auditing a sign-in, does not use the request token |
+| Entities | No public setters; read-only collections; created valid by a constructor or factory; parameterless constructor private, for EF Core only |
+| Parameters | At most four, not counting the `CancellationToken`; from five on, a `Command` for use case input or a record in the domain. Endpoint handlers, DI constructors, generated logging methods and the grouping records are exempt |
+| Enums | Never bare in a response: `EnumValue` with `value` and `label`, mapped explicitly; requests send the `value` string |
 | Money | `decimal` inside `Money`; never `double` |
 | Dates | `DateOnly` for financial dates; UTC for auditing; `TimeProvider` instead of `DateTime.Now` |
 | "Today" | Computed in `America/Sao_Paulo` |
