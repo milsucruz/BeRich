@@ -98,6 +98,203 @@ namespace BeRich.Infrastructure.Common.Persistence.Migrations
                     b.ToTable("idempotency_keys", "app");
                 });
 
+            modelBuilder.Entity("BeRich.Domain.Spending.Account", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("currency");
+
+                    b.Property<bool>("IsEmergencyReserve")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_emergency_reserve");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly>("OpenedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("opened_on");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_accounts");
+
+                    b.ToTable("accounts", "spending", t =>
+                        {
+                            t.HasCheckConstraint("ck_accounts_currency", "currency = 'BRL'");
+
+                            t.HasCheckConstraint("ck_accounts_emergency_reserve", "NOT (is_emergency_reserve AND type = 'benefit')");
+
+                            t.HasCheckConstraint("ck_accounts_type", "type IN ('checking', 'savings', 'cash', 'benefit')");
+                        });
+                });
+
+            modelBuilder.Entity("BeRich.Domain.Spending.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AcceptsBenefit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("accepts_benefit");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsEssential")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_essential");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categories");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_categories_parent_id");
+
+                    b.ToTable("categories", "spending", t =>
+                        {
+                            t.HasCheckConstraint("ck_categories_kind", "kind IN ('expense', 'income', 'equity')");
+                        });
+                });
+
+            modelBuilder.Entity("BeRich.Domain.Spending.Entry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_entries");
+
+                    b.HasIndex("TransactionId")
+                        .HasDatabaseName("ix_entries_transaction_id");
+
+                    b.HasIndex("AccountId", "TransactionId")
+                        .HasDatabaseName("ix_entries_account_id_transaction_id");
+
+                    b.HasIndex("CategoryId", "TransactionId")
+                        .HasDatabaseName("ix_entries_category_id_transaction_id");
+
+                    b.ToTable("entries", "spending", t =>
+                        {
+                            t.HasCheckConstraint("ck_entries_account_or_category", "num_nonnulls(account_id, category_id) = 1");
+
+                            t.HasCheckConstraint("ck_entries_amount", "amount <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("BeRich.Domain.Spending.Transaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<DateOnly>("OccurredOn")
+                        .HasColumnType("date")
+                        .HasColumnName("occurred_on");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.HasKey("Id")
+                        .HasName("pk_transactions");
+
+                    b.HasIndex("OccurredOn", "Id")
+                        .IsDescending(true, false)
+                        .HasDatabaseName("ix_transactions_occurred_on_id");
+
+                    b.ToTable("transactions", "spending", t =>
+                        {
+                            t.HasCheckConstraint("ck_transactions_kind", "kind IN ('expense', 'income', 'refund', 'transfer', 'opening')");
+
+                            t.HasCheckConstraint("ck_transactions_source", "source IN ('manual', 'import', 'recurrence', 'investments', 'lending')");
+                        });
+                });
+
             modelBuilder.Entity("BeRich.Infrastructure.Common.Identity.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -260,6 +457,37 @@ namespace BeRich.Infrastructure.Common.Persistence.Migrations
                     b.ToTable("user_tokens", "app");
                 });
 
+            modelBuilder.Entity("BeRich.Domain.Spending.Category", b =>
+                {
+                    b.HasOne("BeRich.Domain.Spending.Category", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_categories_categories");
+                });
+
+            modelBuilder.Entity("BeRich.Domain.Spending.Entry", b =>
+                {
+                    b.HasOne("BeRich.Domain.Spending.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_entries_accounts");
+
+                    b.HasOne("BeRich.Domain.Spending.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_entries_categories");
+
+                    b.HasOne("BeRich.Domain.Spending.Transaction", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_entries_transactions");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
                     b.HasOne("BeRich.Infrastructure.Common.Identity.AppUser", null)
@@ -288,6 +516,11 @@ namespace BeRich.Infrastructure.Common.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users");
+                });
+
+            modelBuilder.Entity("BeRich.Domain.Spending.Transaction", b =>
+                {
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

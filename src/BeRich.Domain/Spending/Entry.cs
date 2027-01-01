@@ -13,6 +13,11 @@ public sealed class Entry
         Amount = draft.Amount;
     }
 
+    // For EF Core.
+    private Entry()
+    {
+    }
+
     public Guid Id { get; private set; }
 
     public AccountId? AccountId { get; private set; }

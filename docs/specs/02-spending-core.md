@@ -13,7 +13,7 @@ Record money in and out, including meal benefits, and see the result of the mont
 ## Requirements
 
 ### Ledger
-- **2.1.** A `Transaction` can only be created with at least two entries that add up to zero. Each entry points to an account or a category, never both, and its amount is not zero. The database checks the sum again on commit.
+- ✅ **2.1.** A `Transaction` can only be created with at least two entries that add up to zero. Each entry points to an account or a category, never both, and its amount is not zero. The database checks the sum again on commit.
 - **2.2.** The domain sets the signs:
 
 | Kind | Account | Counterpart |
@@ -125,17 +125,17 @@ Routes: `/accounts`, `/accounts/{id}`, `/accounts/{id}/opening-balance`, `/categ
 | 8 | VR | I transfer to checking | I get `benefit.transfer_not_allowed` |
 | 9 | VR credit and salary | I open the month | They are shown separately |
 | 10 | An opening balance of R$ 1,000 | I open the month | It is not shown as income |
-| 11 | Entries that do not add up to zero | I write them straight to the database | The database refuses on commit |
-| 12 | Connected as `berich_app` | I change the amount of an entry | The database refuses |
+| ✅ 11 | Entries that do not add up to zero | I write them straight to the database | The database refuses on commit |
+| ✅ 12 | Connected as `berich_app` | I change the amount of an entry | The database refuses |
 | 13 | A recorded expense | I change its category | The report changes, and the audit log keeps before and after |
 | 14 | Two `PATCH` requests with the same version | I send both | The second gets `409` |
 
 ## Build order
 1. ✅ `Money`, `Transaction` and `Entry`, with unit tests.
-2. Tables, sum check in the database and permissions.
+2. ✅ Tables, sum check in the database and permissions.
 3. Accounts and categories.
 4. Transactions, reversals and `ILedger`.
 5. Monthly report.
 
 ## Done when
-The 14 criteria pass in automated tests, and G1 to G6 and G20 to G22 have at least one test each.
+The 14 criteria pass in automated tests, and G1 to G6 and G20 to G22 have at least one test each. The code of this stage follows the code conventions (2.18 to 2.24).

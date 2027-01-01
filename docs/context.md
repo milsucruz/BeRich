@@ -2,7 +2,7 @@
 
 Entry point for anyone working on the project, human or AI. It summarizes what was decided; the details live in the linked documents. If they disagree, the detailed document wins and this one must be fixed.
 
-**Updated:** 2027-01-01 · **Status:** stage 1 done, stage 2 in progress (step 1 of 5) · **Next:** step 2 of the [stage 2 spec](specs/02-spending-core.md)
+**Updated:** 2027-01-01 · **Status:** stage 1 done, stage 2 in progress (step 2 of 5) · **Next:** step 3 of the [stage 2 spec](specs/02-spending-core.md)
 
 ## What it is
 

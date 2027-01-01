@@ -8,6 +8,11 @@ public class DatabaseRoleTests(MigratedPostgresDatabase database)
     [InlineData("SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'app'")]
     [InlineData("SELECT relowner::regrole::text FROM pg_class WHERE oid = to_regclass('app.audit_log')")]
     [InlineData("SELECT relowner::regrole::text FROM pg_class WHERE oid = to_regclass('app.__ef_migrations_history')")]
+    [InlineData("SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'spending'")]
+    [InlineData("SELECT relowner::regrole::text FROM pg_class WHERE oid = to_regclass('spending.accounts')")]
+    [InlineData("SELECT relowner::regrole::text FROM pg_class WHERE oid = to_regclass('spending.categories')")]
+    [InlineData("SELECT relowner::regrole::text FROM pg_class WHERE oid = to_regclass('spending.transactions')")]
+    [InlineData("SELECT relowner::regrole::text FROM pg_class WHERE oid = to_regclass('spending.entries')")]
     public async Task Migrator_owns_the_objects(string ownerQuery)
     {
         string? owner = await PostgresDatabase.QueryScalarAsync<string>(database.SuperuserConnectionString, ownerQuery);
