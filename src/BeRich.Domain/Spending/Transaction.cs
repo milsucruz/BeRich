@@ -17,6 +17,12 @@ public sealed class Transaction
         CreatedAt = details.CreatedAt;
     }
 
+    // For EF Core.
+    private Transaction()
+    {
+        Description = null!;
+    }
+
     public TransactionId Id { get; private set; }
 
     public TransactionKind Kind { get; private set; }
